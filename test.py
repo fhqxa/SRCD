@@ -20,26 +20,6 @@ from sklearn.linear_model import LogisticRegression
 # Few-shot classifier: choose 'lr' or 'cosine' here
 CLASSIFIER = 'lr'
 
-
-USE_TTA = False
-
-
-def extract_tta_feature(model, x, is_feat=True):
-
-    feat = model(x, is_feat=is_feat)
-
-
-    if not USE_TTA:
-        return feat
-
-
-    x_flip = torch.flip(x, dims=[3])
-    feat_flip = model(x_flip, is_feat=is_feat)
-
-
-    feat = (feat + feat_flip) / 2.0
-    return feat
-
 def cosine_classifier(support_features, query_features, support_labels, way):
 
     support_features = support_features.reshape(support_features.size(0), -1)
@@ -130,17 +110,8 @@ def main(args):
             k = args.way * args.shot
             data_shot, data_query = data[:k], data[k:]
 
-            p = extract_tta_feature(model, data_shot, is_feat=args.is_feat)
-            q = extract_tta_feature(model, data_query, is_feat=args.is_feat)
-
-            # ---  Power Transform ---
-            # beta = 0.8
-            # p = torch.pow(F.relu(p) + 1e-6, beta)
-            # q = torch.pow(F.relu(q) + 1e-6, beta)
-            # ---------------------------
-
-
-
+            p = model(data_shot, is_feat=args.is_feat)
+            q = model(data_query, is_feat=args.is_feat)
 
             py = torch.arange(args.way).repeat(args.shot)
             py = py.type(torch.LongTensor)
